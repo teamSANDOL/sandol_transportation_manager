@@ -49,6 +49,7 @@ CI(`.github/workflows/ci.yml`)는 PR 마다 ruff 와 pytest 를 DB 포함으로 
 | `/stops/{n}/arrivals` | 정류장의 도착 예정 |
 | `/stops/{n}/routes/{route}/arrival` | 노선 하나의 도착 예정(항목조회) |
 | `/stops/{n}/stations` | 노선도용 정류소 순서 |
+| `/subway/timetable?date=&dayType=` | 정왕역 지하철 시간표(실시간 아님) |
 | `/health` | 상태 확인 |
 
 `DEV_FRONTEND_MODE=1` 일 때만 다음 경로를 등록한다. 운영에서는 0 으로 둔다.
@@ -73,3 +74,13 @@ gateway 는 경로를 그대로 넘기므로 운영에 올리기 전에 `/<prefi
 ## 정류장 데이터
 
 정류장 seed 는 `migrations/seed_stops.sql` 이다. 정류장 정보는 거의 바뀌지 않아 동기화 없이 SQL 로 관리한다. `0001` 은 한 번 적용되면 다시 돌지 않는다. 운영 DB 에서 정류장이나 노선을 바꿀 때는 볼륨을 지우지 말고 새 migration(`0002`)을 추가한다.
+
+## 지하철 시간표
+
+정왕역(4호선, 수인분당선) 시간표를 국토교통부 TAGO 지하철정보(`DATA_GO_KR_KEY1`)에서 받아 준다. 한국공학대역은 TAGO 에 없다. 실시간 도착은 다루지 않는다.
+
+- 응답은 그날의 전체 열차다. `direction` 은 up, down 이고 `dep` 은 `HH:MM:SS` 다. 지난 열차 숨김과 카운트다운은 앱이 한다.
+- Redis 에 열차 묶음(역, 요일 구분, 상하행)별로 24시간 cache 한다. 갱신이 실패하면 마지막 정상본을 `stale: true` 로 주고 1시간 뒤 다시 시도한다. 새로 받은 열차 수가 직전의 절반 밑이면 버리고 직전 정상본을 쓴다.
+- 요일 구분은 날짜의 요일로 정한다. 공휴일은 서버가 알 수 없어 앱이 `dayType=holiday` 를 넘겨야 한다.
+- TAGO 에 토요일 자료가 없어 `saturday` 는 `holiday` 자료로 대신하고 `sourceDayType` 에 그 사실을 적는다.
+- 자정 이후 열차(00시대)는 그 날짜의 목록에 그대로 들어 있다. 전날 운행의 연장으로 묶지 않는다.
