@@ -21,6 +21,7 @@ from app.config import (
     load_guard_settings,
     load_stats_settings,
 )
+from app.daytype import DayClassifier
 from app.db import create_session_factory
 from app.demo import WEB_DIR
 from app.demo import router as demo_router
@@ -30,6 +31,7 @@ from app.models import Stop
 from app.poller import Poller
 from app.ratelimit import RateLimiter
 from app.recorder import EventRecorder
+from app.stats_api import router as stats_router
 from app.stops import LOAD_ROUTES
 from app.stops import router as stops_router
 from app.store import QuotaStore
@@ -98,10 +100,12 @@ def create_app(
 
     app = FastAPI(title="sandol-transportation-manager", lifespan=lifespan)
     app.state.session_factory = session_factory
+    app.state.classifier = DayClassifier(stats.extra_holidays)
     app.state.service = service
     app.state.limiter = RateLimiter(redis, guard.rate_limit_per_minute)
     app.include_router(stops_router)
     app.include_router(arrivals_router)
+    app.include_router(stats_router)
     # 꺼져 있으면 화면, static, /status(키별 남은 quota)를 등록하지 않아 404 가 된다.
     if load_dev_frontend_mode():
         app.include_router(status_router)
