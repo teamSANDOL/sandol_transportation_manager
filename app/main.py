@@ -30,6 +30,9 @@ from app.ratelimit import RateLimiter
 from app.stops import LOAD_ROUTES
 from app.stops import router as stops_router
 from app.store import QuotaStore
+from app.subway import SubwayService
+from app.subway_api import router as subway_router
+from app.tago import TagoClient
 
 
 async def _polled_stops(app: FastAPI) -> list[StopInfo]:
@@ -67,7 +70,8 @@ def create_app(
     fetch = load_fetch_settings()
     redis = redis_client or Redis.from_url(guard.redis_url, decode_responses=True)
     http = http_client or httpx.AsyncClient()
-    quota = QuotaStore(redis, load_api_keys(), guard.quota_threshold)
+    keys = load_api_keys()
+    quota = QuotaStore(redis, keys, guard.quota_threshold)
     service = ArrivalService(redis, GbisClient(http), quota, guard, fetch)
 
     @asynccontextmanager
@@ -87,9 +91,11 @@ def create_app(
     app = FastAPI(title="sandol-transportation-manager", lifespan=lifespan)
     app.state.session_factory = create_session_factory()
     app.state.service = service
+    app.state.subway = SubwayService(redis, TagoClient(http), keys)
     app.state.limiter = RateLimiter(redis, guard.rate_limit_per_minute)
     app.include_router(stops_router)
     app.include_router(arrivals_router)
+    app.include_router(subway_router)
     # 꺼져 있으면 화면, static, /status(키별 남은 quota)를 등록하지 않아 404 가 된다.
     if load_dev_frontend_mode():
         app.include_router(status_router)
