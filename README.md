@@ -49,6 +49,8 @@ CI(`.github/workflows/ci.yml`)는 PR 마다 ruff 와 pytest 를 DB 포함으로 
 | `/transportation/stops/{n}/arrivals` | 정류장의 도착 예정 |
 | `/transportation/stops/{n}/routes/{route}/arrival` | 노선 하나의 도착 예정(항목조회) |
 | `/transportation/stops/{n}/stations` | 노선도용 정류소 순서 |
+| `/transportation/stops/{n}/stats/arrivals` | 기준일별 도착 시각과 10분 슬롯별 도착 대수 중앙값 |
+| `/transportation/stops/{n}/stats/congestion` | 10분 슬롯별 혼잡도 평균 |
 | `/transportation/health` | 상태 확인 |
 
 `DEV_FRONTEND_MODE=1` 일 때만 다음 경로를 등록한다. 운영에서는 0 으로 둔다.
@@ -73,3 +75,13 @@ gateway 는 경로를 그대로 넘기므로 모든 경로가 `/transportation` 
 ## 정류장 데이터
 
 정류장 seed 는 `migrations/seed_stops.sql` 이다. 정류장 정보는 거의 바뀌지 않아 동기화 없이 SQL 로 관리한다. `0001` 은 한 번 적용되면 다시 돌지 않는다. 운영 DB 에서 정류장이나 노선을 바꿀 때는 볼륨을 지우지 말고 새 migration(`0002`)을 추가한다.
+
+## 도착 통계
+
+자동 조회(`BUS_FETCH_ON_DEMAND_ONLY=0`)가 켜져 있을 때만 쌓인다. 요청 시 조회는 기록하지 않는다.
+
+- 도착 기록: 직전 조회에 보이던 버스(`plateNo` 기준)가 목록에서 사라졌고 마지막 예측이 `BUS_ARRIVAL_THRESHOLD_SECONDS` 이하이면 `arrived`, 크면 `unknown`(결행이나 누락 후보)으로 `arrival_events` 에 쌓는다. `unknown` 은 통계에서 뺀다.
+- 한계: 도착 시각 오차는 조회 주기만큼이다. 직전 조회를 메모리에 두므로 재시작 직후에 사라지는 버스는 놓친다. `crowded` 0 은 정보 없음으로 보고 혼잡도에서 뺀다(확인한 사양이 아니라 가정이다).
+- 기준일: 어제도 평일인 평일은 오늘, 어제, 7일 전. 그 밖의 평일과 토요일, 일요일은 같은 요일의 오늘, 7일 전, 14일 전. 공휴일은 오늘과 직전 공휴일들이고 6주 안에 모자라면 일요일로 채운다. 같은 유형이 아닌 날은 빼고 6주까지 한 주씩 더 거슬러 채운다.
+- 공휴일: `holidays` 패키지(대체공휴일 포함)와 `BUS_EXTRA_HOLIDAYS` 로 판단한다.
+- 응답의 `sampleDays` 가 2 미만이면 `insufficientData` 가 true 다. 질의 파라미터는 `route`(선택), `date`(선택, 기본 오늘).
