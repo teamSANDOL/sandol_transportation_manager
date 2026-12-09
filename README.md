@@ -8,7 +8,7 @@ FastAPI, PostgreSQL 15, Redis 7.4 를 docker compose 로 실행한다. PostgreSQ
 ```bash
 cp .env.example .env   # POSTGRES_PASSWORD 와 DATA_GO_KR_KEY1 을 채운다
 docker compose up --build
-curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/transportation/health
 ```
 
 컨테이너가 시작할 때 `python -m app.init_db` 가 `app/models.py` 로 테이블을 만들고, migration 으로 정류장과 노선 seed 만 넣는다.
@@ -45,23 +45,23 @@ CI(`.github/workflows/ci.yml`)는 PR 마다 ruff 와 pytest 를 DB 포함으로 
 
 | 경로 | 내용 |
 |---|---|
-| `/stops`, `/stops/{n}` | 정류장 목록과 상세 |
-| `/stops/{n}/arrivals` | 정류장의 도착 예정 |
-| `/stops/{n}/routes/{route}/arrival` | 노선 하나의 도착 예정(항목조회) |
-| `/stops/{n}/stations` | 노선도용 정류소 순서 |
-| `/health` | 상태 확인 |
+| `/transportation/stops`, `/transportation/stops/{n}` | 정류장 목록과 상세 |
+| `/transportation/stops/{n}/arrivals` | 정류장의 도착 예정 |
+| `/transportation/stops/{n}/routes/{route}/arrival` | 노선 하나의 도착 예정(항목조회) |
+| `/transportation/stops/{n}/stations` | 노선도용 정류소 순서 |
+| `/transportation/health` | 상태 확인 |
 
 `DEV_FRONTEND_MODE=1` 일 때만 다음 경로를 등록한다. 운영에서는 0 으로 둔다.
 
 | 경로 | 내용 |
 |---|---|
-| `/demo` | 테스트 화면. 왼쪽 사이드바에서 정류장을 고르면 오른쪽에 키오스크 화면이 뜬다 |
-| `/demo/stops/{정류소 번호}` | 같은 화면에 그 정류장이 선택된 상태 |
-| `/status` | 조회 방식과 키별 남은 quota. gateway 에 열지 않는다 |
+| `/transportation/demo` | 테스트 화면. 왼쪽 사이드바에서 정류장을 고르면 오른쪽에 키오스크 화면이 뜬다 |
+| `/transportation/demo/stops/{정류소 번호}` | 같은 화면에 그 정류장이 선택된 상태 |
+| `/transportation/status` | 조회 방식과 키별 남은 quota. gateway 에 열지 않는다 |
 
-`/demo` 화면은 열어 두는 동안 15초마다 API 를 부른다(탭이 숨겨지면 멈춘다). cache TTL(기본 40초)이 지날 때마다 GBIS 를 한 번 부르므로 쓰지 않을 때는 탭을 닫는다.
+`/transportation/demo` 화면은 열어 두는 동안 15초마다 API 를 부른다(탭이 숨겨지면 멈춘다). cache TTL(기본 40초)이 지날 때마다 GBIS 를 한 번 부르므로 쓰지 않을 때는 탭을 닫는다.
 
-gateway 는 경로를 그대로 넘기므로 운영에 올리기 전에 `/<prefix>` 아래로 옮길지 정해야 한다. 아직 정하지 않았다.
+gateway 는 경로를 그대로 넘기므로 모든 경로가 `/transportation` 아래에 있다(`app/config.py` 의 `PATH_PREFIX`).
 
 ## GBIS 호출
 

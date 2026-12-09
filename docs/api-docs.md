@@ -31,23 +31,23 @@ DB 연결 오류는 따로 처리하지 않아서 500 이 난다.
 | 기준 | 클라이언트 IP. gateway 가 넘기는 `X-Real-IP` 를 쓰고 없으면 소켓 주소를 쓴다 |
 | 한도 | 분당 `BUS_RATE_LIMIT_PER_MINUTE` (기본 30), 1분 고정 창 |
 | 응답 헤더 | `X-RateLimit-Limit`, `X-RateLimit-Remaining`. 초과하면 `Retry-After`(초)가 붙는다 |
-| 적용 | `/stops/{n}/arrivals`, `/stops/{n}/routes/{route}/arrival`, `/stops/{n}/stations`, `/stops/{n}/stats/*`, `/status` |
-| 미적용 | `/stops`, `/stops/{n}`, `/health`, `/demo` |
+| 적용 | `/transportation/stops/{n}/arrivals`, `/transportation/stops/{n}/routes/{route}/arrival`, `/transportation/stops/{n}/stations`, `/transportation/stops/{n}/stats/*`, `/transportation/status` |
+| 미적용 | `/transportation/stops`, `/transportation/stops/{n}`, `/transportation/health`, `/transportation/demo` |
 
 ## 엔드포인트 목록
 
 | 메서드 | 경로 | 설명 | 항상 열림 |
 |---|---|---|---|
-| GET | `/health` | 상태 확인 | 예 |
-| GET | `/stops` | 정류장 목록 | 예 |
-| GET | `/stops/{n}` | 정류장 상세 | 예 |
-| GET | `/stops/{n}/arrivals` | 정류장의 도착 예정 | 예 |
-| GET | `/stops/{n}/routes/{route}/arrival` | 노선 하나의 도착 예정 (항목조회) | 예 |
-| GET | `/stops/{n}/stations` | 노선도용 정류소 순서 | 예 |
-| GET | `/stops/{n}/stats/arrivals` | 기준일별 도착 시각과 슬롯별 도착 대수 | 예 |
-| GET | `/stops/{n}/stats/congestion` | 슬롯별 혼잡도 | 예 |
-| GET | `/status` | 조회 방식과 키별 남은 quota | 아니오 (DEV_FRONTEND_MODE=1) |
-| GET | `/demo`, `/demo/stops/{n}` | 개발용 키오스크 화면 | 아니오 (DEV_FRONTEND_MODE=1) |
+| GET | `/transportation/health` | 상태 확인 | 예 |
+| GET | `/transportation/stops` | 정류장 목록 | 예 |
+| GET | `/transportation/stops/{n}` | 정류장 상세 | 예 |
+| GET | `/transportation/stops/{n}/arrivals` | 정류장의 도착 예정 | 예 |
+| GET | `/transportation/stops/{n}/routes/{route}/arrival` | 노선 하나의 도착 예정 (항목조회) | 예 |
+| GET | `/transportation/stops/{n}/stations` | 노선도용 정류소 순서 | 예 |
+| GET | `/transportation/stops/{n}/stats/arrivals` | 기준일별 도착 시각과 슬롯별 도착 대수 | 예 |
+| GET | `/transportation/stops/{n}/stats/congestion` | 슬롯별 혼잡도 | 예 |
+| GET | `/transportation/status` | 조회 방식과 키별 남은 quota | 아니오 (DEV_FRONTEND_MODE=1) |
+| GET | `/transportation/demo`, `/transportation/demo/stops/{n}` | 개발용 키오스크 화면 | 아니오 (DEV_FRONTEND_MODE=1) |
 
 ## 정류장
 
@@ -319,7 +319,7 @@ Redis 오류는 503 으로 응답한다.
 
 ### 개발용 화면
 
-`/demo` 는 정류장을 고르면 키오스크 형태의 도착 정보를 보여 주는 화면이다. `/demo/stops/{n}` 은 그 정류장이 선택된 상태다. `/static` 이 같이 열린다. 스키마(`/openapi.json`)에는 나오지 않는다.
+`/transportation/demo` 는 정류장을 고르면 키오스크 형태의 도착 정보를 보여 주는 화면이다. `/transportation/demo/stops/{n}` 은 그 정류장이 선택된 상태다. `/transportation/static` 이 같이 열린다. 스키마(`/openapi.json`)에는 나오지 않는다.
 
 ## 설정
 
@@ -338,5 +338,5 @@ API 동작에 영향을 주는 환경 변수다. 전체 목록과 설명은 `.en
 | BUS_ARRIVAL_THRESHOLD_SECONDS | 120 | 도착 판정 임계값 |
 | BUS_STATS_RETENTION_DAYS | 56 | 도착 기록 보관 일수 (기준일이 6주까지 거슬러 가므로 42 이상 권장) |
 | BUS_EXTRA_HOLIDAYS | 빈 값 | 임시공휴일 (YYYY-MM-DD, 쉼표 구분) |
-| DEV_FRONTEND_MODE | 0 | 1 이면 `/status`, `/demo`, `/static` 을 연다 |
+| DEV_FRONTEND_MODE | 0 | 1 이면 `/transportation/status`, `/transportation/demo`, `/transportation/static` 을 연다 |
 | DATA_GO_KR_KEY1 ~ KEY4 | 빈 값 | GBIS 인증키. 1번부터 쓰고 빈 번호는 건너뛴다 |

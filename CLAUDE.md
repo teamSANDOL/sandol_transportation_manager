@@ -32,7 +32,7 @@ docker-compose.yml 은 `environment` 에 변수를 하나씩 나열한다. 여�
 | app/config.py | 환경 변수 읽기와 검증 |
 | app/models.py | 테이블 (Stop, Route, StopRoute, ArrivalEvent) |
 | app/init_db.py | 시작할 때 create_all 과 seed migration 실행 |
-| app/stops.py | /stops API |
+| app/stops.py | /transportation/stops API |
 | app/arrivals.py, app/arrivals_api.py | 도착정보 조회 (cache, 동시 요청 합치기, 키 선택), /arrivals 계열 API |
 | app/gbis.py, app/normalize.py | GBIS 호출, 응답 정규화 |
 | app/store.py | 키별 quota 기록 |

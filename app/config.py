@@ -7,6 +7,9 @@ from datetime import time
 
 from sqlalchemy.engine import URL, make_url
 
+# gateway 가 경로를 그대로 넘기므로 서비스가 모든 경로의 prefix 를 직접 가진다.
+PATH_PREFIX = "/transportation"
+
 
 def _parse_hhmm(name: str, raw: str) -> time:
     if len(raw) != 4 or not raw.isdigit():

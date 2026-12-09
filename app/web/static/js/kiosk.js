@@ -290,7 +290,7 @@
       item.classList.toggle("active", item.dataset.station === number);
     }
     document.title = `${name} - 산돌이 버스`;
-    if (push) history.pushState({ station: number, name }, "", `/demo/stops/${number}`);
+    if (push) history.pushState({ station: number, name }, "", `${base}/demo/stops/${number}`);
     const token = loadToken;
     loadRoutes(token).then(() => refresh(token));
   }
