@@ -15,6 +15,7 @@ from app.arrivals import ArrivalService, Occurrence, StopInfo
 from app.arrivals_api import router as arrivals_router
 from app.arrivals_api import status_router
 from app.config import (
+    PATH_PREFIX,
     load_api_keys,
     load_dev_frontend_mode,
     load_fetch_settings,
@@ -66,7 +67,7 @@ def create_app(
         http_client: 테스트에서 넣는 GBIS 용 HTTP 클라이언트.
 
     Returns:
-        `/health`, `/stops`, 도착정보를 가진 FastAPI 앱.
+        `/transportation/health`, `/transportation/stops`, 도착정보를 가진 FastAPI 앱.
     """
     guard = load_guard_settings()
     fetch = load_fetch_settings()
@@ -103,16 +104,20 @@ def create_app(
     app.state.classifier = DayClassifier(stats.extra_holidays)
     app.state.service = service
     app.state.limiter = RateLimiter(redis, guard.rate_limit_per_minute)
-    app.include_router(stops_router)
-    app.include_router(arrivals_router)
-    app.include_router(stats_router)
+    app.include_router(stops_router, prefix=PATH_PREFIX)
+    app.include_router(arrivals_router, prefix=PATH_PREFIX)
+    app.include_router(stats_router, prefix=PATH_PREFIX)
     # 꺼져 있으면 화면, static, /status(키별 남은 quota)를 등록하지 않아 404 가 된다.
     if load_dev_frontend_mode():
-        app.include_router(status_router)
-        app.include_router(demo_router)
-        app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+        app.include_router(status_router, prefix=PATH_PREFIX)
+        app.include_router(demo_router, prefix=PATH_PREFIX)
+        app.mount(
+            f"{PATH_PREFIX}/static",
+            StaticFiles(directory=WEB_DIR / "static"),
+            name="static",
+        )
 
-    @app.get("/health")
+    @app.get(f"{PATH_PREFIX}/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 

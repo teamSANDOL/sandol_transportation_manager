@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import PATH_PREFIX
 from app.db import get_session
 from app.models import Stop
 from app.stops import LOAD_ROUTES, StationNumber, find_stop, summarize
@@ -41,6 +42,7 @@ async def _page(
             "selected": summarize(selected) if selected else None,
             "labels": DIRECTION_LABELS,
             "refresh_seconds": REFRESH_SECONDS,
+            "api_base": PATH_PREFIX,
         },
     )
 

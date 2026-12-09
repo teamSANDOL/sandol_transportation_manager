@@ -3,7 +3,7 @@
 {% block body_class %}page-demo{% endblock %}
 {% block content %}
 <div id="app"
-     data-api-base=""
+     data-api-base="{{ api_base }}"
      data-refresh="{{ refresh_seconds }}"
      data-station="{{ selected.station_number if selected else '' }}">
   <aside class="side">

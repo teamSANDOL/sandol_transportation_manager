@@ -54,7 +54,7 @@ def client(migrated_db, monkeypatch, gbis):
 def test_arrivals_returns_only_commute_routes_and_normalized_names(
     client, gbis
 ) -> None:
-    body = client.get("/stops/25173/arrivals").json()
+    body = client.get("/transportation/stops/25173/arrivals").json()
 
     routes = {a["route"] for a in body["arrivals"]}
     assert body["source"] == "live" and body["stale"] is False
@@ -64,31 +64,41 @@ def test_arrivals_returns_only_commute_routes_and_normalized_names(
 
 
 def test_second_request_comes_from_cache_without_gbis_call(client, gbis) -> None:
-    client.get("/stops/25173/arrivals")
+    client.get("/transportation/stops/25173/arrivals")
 
-    body = client.get("/stops/25173/arrivals").json()
+    body = client.get("/transportation/stops/25173/arrivals").json()
 
     assert body["source"] == "cache" and len(gbis.calls) == 1
 
 
 def test_route_query_filters_without_extra_call(client, gbis) -> None:
-    body = client.get("/stops/25173/arrivals", params={"route": "3400"}).json()
+    body = client.get(
+        "/transportation/stops/25173/arrivals", params={"route": "3400"}
+    ).json()
 
     assert {a["route"] for a in body["arrivals"]} == {"3400"}
     assert len(gbis.calls) == 1
 
 
 def test_gbis_is_never_called_for_unknown_stop_or_route(client, gbis) -> None:
-    assert client.get("/stops/99999/arrivals").status_code == 404
+    assert client.get("/transportation/stops/99999/arrivals").status_code == 404
     assert (
-        client.get("/stops/25173/arrivals", params={"route": "999"}).status_code == 404
+        client.get(
+            "/transportation/stops/25173/arrivals", params={"route": "999"}
+        ).status_code
+        == 404
     )
-    assert client.get("/stops/25173/routes/999/arrival").status_code == 404
+    assert (
+        client.get("/transportation/stops/25173/routes/999/arrival").status_code == 404
+    )
 
     assert gbis.calls == []
 
 
-@pytest.mark.parametrize("path", ["/stops/abc/arrivals", "/stops/2517/arrivals"])
+@pytest.mark.parametrize(
+    "path",
+    ["/transportation/stops/abc/arrivals", "/transportation/stops/2517/arrivals"],
+)
 def test_malformed_station_is_422_without_gbis_call(client, gbis, path) -> None:
     assert client.get(path).status_code == 422
     assert gbis.calls == []
@@ -96,14 +106,20 @@ def test_malformed_station_is_422_without_gbis_call(client, gbis, path) -> None:
 
 def test_malformed_route_is_422_without_gbis_call(client, gbis) -> None:
     assert (
-        client.get("/stops/25173/arrivals", params={"route": "a b;"}).status_code == 422
+        client.get(
+            "/transportation/stops/25173/arrivals", params={"route": "a b;"}
+        ).status_code
+        == 422
     )
-    assert client.get("/stops/25173/routes/%3Cx%3E/arrival").status_code == 422
+    assert (
+        client.get("/transportation/stops/25173/routes/%3Cx%3E/arrival").status_code
+        == 422
+    )
     assert gbis.calls == []
 
 
 def test_route_arrival_uses_item_api(client, gbis) -> None:
-    body = client.get("/stops/25173/routes/3400/arrival").json()
+    body = client.get("/transportation/stops/25173/routes/3400/arrival").json()
 
     assert {a["route"] for a in body["arrivals"]} == {"3400"}
     assert [c.url.path.rsplit("/", 1)[-1] for c in gbis.calls] == [
@@ -116,9 +132,14 @@ def test_rate_limit_stops_requests_before_they_reach_gbis(
     migrated_db, monkeypatch, gbis
 ) -> None:
     with build(migrated_db, monkeypatch, gbis, limit="3") as client:
-        codes = [client.get("/stops/25173/arrivals").status_code for _ in range(5)]
-        other = client.get("/stops", headers={"X-Real-IP": "9.9.9.9"}).status_code
-        limited = client.get("/stops/25173/arrivals")
+        codes = [
+            client.get("/transportation/stops/25173/arrivals").status_code
+            for _ in range(5)
+        ]
+        other = client.get(
+            "/transportation/stops", headers={"X-Real-IP": "9.9.9.9"}
+        ).status_code
+        limited = client.get("/transportation/stops/25173/arrivals")
 
     assert codes == [200, 200, 200, 429, 429]
     assert other == 200
@@ -128,7 +149,7 @@ def test_rate_limit_stops_requests_before_they_reach_gbis(
 
 def test_health_is_not_rate_limited(migrated_db, monkeypatch, gbis) -> None:
     with build(migrated_db, monkeypatch, gbis, limit="1") as client:
-        codes = [client.get("/health").status_code for _ in range(5)]
+        codes = [client.get("/transportation/health").status_code for _ in range(5)]
 
     assert codes == [200] * 5
 
@@ -137,7 +158,7 @@ def test_without_keys_returns_503_and_never_calls_gbis(
     migrated_db, monkeypatch, gbis
 ) -> None:
     with build(migrated_db, monkeypatch, gbis, keys=()) as client:
-        response = client.get("/stops/25173/arrivals")
+        response = client.get("/transportation/stops/25173/arrivals")
 
     assert response.status_code == 503 and gbis.calls == []
 
@@ -151,21 +172,21 @@ def test_status_shows_quota_without_key_values(migrated_db, monkeypatch, gbis) -
 def test_status_is_not_registered_when_frontend_mode_is_off(
     client,
 ) -> None:
-    assert client.get("/status").status_code == 404
+    assert client.get("/transportation/status").status_code == 404
 
 
 def _status_checks(client) -> None:
-    client.get("/stops/25173/arrivals")
+    client.get("/transportation/stops/25173/arrivals")
 
-    body = client.get("/status").json()
+    body = client.get("/transportation/status").json()
 
     assert body["fetchMode"] == "on_demand" and body["keysConfigured"] == 1
     assert body["quota"]["list"] == [{"keyNo": 1, "remaining": 9000}]
-    assert "test-key" not in client.get("/status").text
+    assert "test-key" not in client.get("/transportation/status").text
 
 
 def test_stations_returns_ordered_line_per_occurrence(client, gbis) -> None:
-    lines = client.get("/stops/25173/stations").json()["lines"]
+    lines = client.get("/transportation/stops/25173/stations").json()["lines"]
 
     line = next(x for x in lines if x["route"] == "3400")
     seqs = [s["seq"] for s in line["stations"]]
@@ -176,13 +197,13 @@ def test_stations_returns_ordered_line_per_occurrence(client, gbis) -> None:
 
 
 def test_stations_are_cached_for_a_day(client, gbis) -> None:
-    client.get("/stops/25173/stations")
+    client.get("/transportation/stops/25173/stations")
     calls = len(gbis.calls)
-    client.get("/stops/25173/stations")
+    client.get("/transportation/stops/25173/stations")
 
     assert len(gbis.calls) == calls
 
 
 def test_stations_404_for_unknown_stop(client, gbis) -> None:
-    assert client.get("/stops/99999/stations").status_code == 404
+    assert client.get("/transportation/stops/99999/stations").status_code == 404
     assert gbis.calls == []

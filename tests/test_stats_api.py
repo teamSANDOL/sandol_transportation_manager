@@ -66,7 +66,7 @@ def client(migrated_db, seeded, monkeypatch):
 
 
 def test_arrival_stats_uses_today_yesterday_and_seven_days_ago(client) -> None:
-    body = client.get("/stops/25173/stats/arrivals").json()
+    body = client.get("/transportation/stops/25173/stats/arrivals").json()
 
     assert body["dayType"] == "weekday"
     assert body["referenceDays"] == ["2026-12-08", "2026-12-07", "2026-12-01"]
@@ -82,7 +82,7 @@ def test_arrival_stats_uses_today_yesterday_and_seven_days_ago(client) -> None:
 
 def test_date_parameter_selects_the_target_day(client) -> None:
     body = client.get(
-        "/stops/25173/stats/arrivals", params={"date": "2026-12-07"}
+        "/transportation/stops/25173/stats/arrivals", params={"date": "2026-12-07"}
     ).json()
 
     assert body["referenceDays"] == ["2026-12-07", "2026-11-30", "2026-11-23"]
@@ -90,7 +90,7 @@ def test_date_parameter_selects_the_target_day(client) -> None:
 
 
 def test_congestion_stats(client) -> None:
-    body = client.get("/stops/25173/stats/congestion").json()
+    body = client.get("/transportation/stops/25173/stats/congestion").json()
 
     assert body["slots"] == [
         {"slot": "08:00", "meanCrowded": 1.5, "samples": 2},
@@ -100,19 +100,23 @@ def test_congestion_stats(client) -> None:
 
 def test_route_filter_and_validation(client) -> None:
     assert (
-        client.get("/stops/25173/stats/arrivals", params={"route": "P9540"}).json()[
-            "days"
-        ]
+        client.get(
+            "/transportation/stops/25173/stats/arrivals", params={"route": "P9540"}
+        ).json()["days"]
         == []
     )
     assert (
-        client.get("/stops/25173/stats/arrivals", params={"route": "9999"}).status_code
+        client.get(
+            "/transportation/stops/25173/stats/arrivals", params={"route": "9999"}
+        ).status_code
         == 404
     )
-    assert client.get("/stops/99999/stats/arrivals").status_code == 404
-    assert client.get("/stops/abc/stats/arrivals").status_code == 422
+    assert client.get("/transportation/stops/99999/stats/arrivals").status_code == 404
+    assert client.get("/transportation/stops/abc/stats/arrivals").status_code == 422
     assert (
-        client.get("/stops/25173/stats/arrivals", params={"date": "12-08"}).status_code
+        client.get(
+            "/transportation/stops/25173/stats/arrivals", params={"date": "12-08"}
+        ).status_code
         == 422
     )
 
@@ -121,8 +125,10 @@ def test_stats_endpoints_are_rate_limited(migrated_db, seeded, monkeypatch) -> N
     monkeypatch.setenv("DATABASE_URL", migrated_db)
     monkeypatch.setenv("BUS_RATE_LIMIT_PER_MINUTE", "1")
     with TestClient(create_app(make_redis(), make_http())) as client:
-        client.get("/stops/25173/stats/arrivals")
-        assert client.get("/stops/25173/stats/arrivals").status_code == 429
+        client.get("/transportation/stops/25173/stats/arrivals")
+        assert (
+            client.get("/transportation/stops/25173/stats/arrivals").status_code == 429
+        )
 
 
 async def test_recorder_stores_arrival_and_purges_old_rows(migrated_db, seeded) -> None:
