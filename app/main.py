@@ -20,14 +20,19 @@ from app.config import (
     load_dev_frontend_mode,
     load_fetch_settings,
     load_guard_settings,
+    load_stats_settings,
 )
+from app.daytype import DayClassifier
 from app.db import create_session_factory
 from app.demo import WEB_DIR
 from app.demo import router as demo_router
+from app.events import ArrivalTracker
 from app.gbis import GbisClient
 from app.models import Stop
 from app.poller import Poller
 from app.ratelimit import RateLimiter
+from app.recorder import EventRecorder
+from app.stats_api import router as stats_router
 from app.stops import LOAD_ROUTES
 from app.stops import router as stops_router
 from app.store import QuotaStore
@@ -68,8 +73,17 @@ def create_app(
     fetch = load_fetch_settings()
     redis = redis_client or Redis.from_url(guard.redis_url, decode_responses=True)
     http = http_client or httpx.AsyncClient()
+    stats = load_stats_settings()
+    session_factory = create_session_factory()
+    recorder = EventRecorder(
+        session_factory,
+        ArrivalTracker(stats.arrival_threshold_seconds),
+        stats.retention_days,
+    )
     quota = QuotaStore(redis, load_api_keys(), guard.quota_threshold)
-    service = ArrivalService(redis, GbisClient(http), quota, guard, fetch)
+    service = ArrivalService(
+        redis, GbisClient(http), quota, guard, fetch, recorder=recorder
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -86,11 +100,13 @@ def create_app(
         await redis.aclose()
 
     app = FastAPI(title="sandol-transportation-manager", lifespan=lifespan)
-    app.state.session_factory = create_session_factory()
+    app.state.session_factory = session_factory
+    app.state.classifier = DayClassifier(stats.extra_holidays)
     app.state.service = service
     app.state.limiter = RateLimiter(redis, guard.rate_limit_per_minute)
     app.include_router(stops_router, prefix=PATH_PREFIX)
     app.include_router(arrivals_router, prefix=PATH_PREFIX)
+    app.include_router(stats_router, prefix=PATH_PREFIX)
     # 꺼져 있으면 화면, static, /status(키별 남은 quota)를 등록하지 않아 404 가 된다.
     if load_dev_frontend_mode():
         app.include_router(status_router, prefix=PATH_PREFIX)

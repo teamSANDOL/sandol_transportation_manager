@@ -10,6 +10,7 @@ from typing import Any
 
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import FetchSettings, GuardSettings
 from app.gbis import GbisClient, GbisError
@@ -78,6 +79,8 @@ class ArrivalService:
         guard: GuardSettings,
         fetch: FetchSettings,
         clock: Callable[[], datetime] = now_kst,
+        recorder: Callable[[StopInfo, list[dict[str, Any]], datetime], Awaitable[None]]
+        | None = None,
     ) -> None:
         self._redis = redis
         self._gbis = gbis
@@ -85,6 +88,7 @@ class ArrivalService:
         self._guard = guard
         self._fetch = fetch
         self._clock = clock
+        self._recorder = recorder
         self._inflight: dict[str, asyncio.Future[dict[str, Any]]] = {}
 
     def ttl_for(self, stop: StopInfo) -> int:
@@ -178,12 +182,14 @@ class ArrivalService:
     async def poll(self, stop: StopInfo) -> None:
         """자동 조회 한 번. cache 를 무시하고 부르며 실패해도 예외를 내지 않는다."""
         try:
-            await self._coalesce(
+            payload = await self._coalesce(
                 f"arrivals:{stop.station_number}",
                 lambda: self._fetch_list(stop, "polling"),
             )
             await self._redis.set("poll:last", self._clock().isoformat())
-        except (GbisError, ServiceUnavailable, RedisError) as error:
+            if self._recorder is not None:
+                await self._recorder(stop, payload["arrivals"], self._clock())
+        except (GbisError, ServiceUnavailable, RedisError, SQLAlchemyError) as error:
             log.warning("자동 조회 실패 %s: %s", stop.station_number, error)
 
     async def status(self) -> dict[str, Any]:

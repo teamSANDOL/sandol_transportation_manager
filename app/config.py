@@ -3,7 +3,7 @@
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import time
+from datetime import date, time
 
 from sqlalchemy.engine import URL, make_url
 
@@ -176,4 +176,51 @@ def load_guard_settings(env: Mapping[str, str] = os.environ) -> GuardSettings:
         ),
         redis_url=env.get("REDIS_URL", "").strip()
         or "redis://transportation-manager-redis:6379/0",
+    )
+
+
+@dataclass(frozen=True)
+class StatsSettings:
+    """도착 통계 설정.
+
+    Attributes:
+        arrival_threshold_seconds: 마지막 예측이 이 값 이하일 때 사라지면 도착이다.
+        retention_days: 도착 기록을 보관하는 일수.
+        extra_holidays: holidays 패키지에 아직 없는 임시공휴일.
+    """
+
+    arrival_threshold_seconds: int
+    retention_days: int
+    extra_holidays: frozenset[date]
+
+
+def _parse_dates(name: str, raw: str) -> frozenset[date]:
+    try:
+        return frozenset(
+            date.fromisoformat(item)
+            for item in filter(None, (part.strip() for part in raw.split(",")))
+        )
+    except ValueError:
+        raise ValueError(
+            f"{name} 은 YYYY-MM-DD 를 쉼표로 이은 값이다: {raw!r}"
+        ) from None
+
+
+def load_stats_settings(env: Mapping[str, str] = os.environ) -> StatsSettings:
+    """환경 변수를 검증해서 StatsSettings 로 만든다.
+
+    Raises:
+        ValueError: 값이 형식에 맞지 않을 때.
+    """
+    return StatsSettings(
+        arrival_threshold_seconds=_parse_positive(
+            "BUS_ARRIVAL_THRESHOLD_SECONDS",
+            env.get("BUS_ARRIVAL_THRESHOLD_SECONDS", "120"),
+        ),
+        retention_days=_parse_positive(
+            "BUS_STATS_RETENTION_DAYS", env.get("BUS_STATS_RETENTION_DAYS", "56")
+        ),
+        extra_holidays=_parse_dates(
+            "BUS_EXTRA_HOLIDAYS", env.get("BUS_EXTRA_HOLIDAYS", "")
+        ),
     )

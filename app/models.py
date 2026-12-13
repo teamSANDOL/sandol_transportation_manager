@@ -1,9 +1,15 @@
 """정류장과 노선 테이블."""
 
+from datetime import date, datetime
+
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
+    DateTime,
     ForeignKey,
+    Index,
+    Integer,
     SmallInteger,
     Text,
 )
@@ -52,3 +58,27 @@ class StopRoute(Base):
 
     stop: Mapped[Stop] = relationship(back_populates="stop_routes")
     route: Mapped[Route] = relationship()
+
+
+class ArrivalEvent(Base):
+    """버스가 정류장에서 사라진 한 번. 통계는 kind 가 arrived 인 행만 쓴다."""
+
+    __tablename__ = "arrival_events"
+    __table_args__ = (
+        CheckConstraint("kind IN ('arrived', 'unknown')"),
+        Index("ix_arrival_events_lookup", "station_number", "service_date"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # 정류장 행이 바뀌어도 기록은 남도록 FK 를 걸지 않는다.
+    station_number: Mapped[str] = mapped_column(Text)
+    route: Mapped[str] = mapped_column(Text)
+    sta_order: Mapped[int] = mapped_column(SmallInteger)
+    plate_no: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    arrived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    service_date: Mapped[date] = mapped_column(Date)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_predict_sec: Mapped[int] = mapped_column(Integer)
+    crowded: Mapped[int | None] = mapped_column(SmallInteger)
+    remain_seat_cnt: Mapped[int | None] = mapped_column(SmallInteger)

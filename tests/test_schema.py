@@ -4,6 +4,7 @@ from app.models import Base
 
 TABLES = {
     "stops",
+    "arrival_events",
     "routes",
     "stop_routes",
 }

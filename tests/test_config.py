@@ -80,3 +80,35 @@ def test_dev_frontend_mode_defaults_to_off_and_rejects_other_values() -> None:
     assert load_dev_frontend_mode({"DEV_FRONTEND_MODE": "1"}) is True
     with pytest.raises(ValueError):
         load_dev_frontend_mode({"DEV_FRONTEND_MODE": "yes"})
+
+
+def test_stats_settings_defaults_and_values() -> None:
+    from datetime import date
+
+    from app.config import load_stats_settings
+
+    default = load_stats_settings({})
+    assert (default.arrival_threshold_seconds, default.retention_days) == (120, 56)
+    assert default.extra_holidays == frozenset()
+
+    custom = load_stats_settings(
+        {
+            "BUS_ARRIVAL_THRESHOLD_SECONDS": "90",
+            "BUS_STATS_RETENTION_DAYS": "30",
+            "BUS_EXTRA_HOLIDAYS": "2026-12-08, 2027-01-02",
+        }
+    )
+    assert custom.arrival_threshold_seconds == 90 and custom.retention_days == 30
+    assert custom.extra_holidays == frozenset({date(2026, 12, 8), date(2027, 1, 2)})
+
+
+def test_stats_settings_reject_bad_values() -> None:
+    from app.config import load_stats_settings
+
+    for env in (
+        {"BUS_ARRIVAL_THRESHOLD_SECONDS": "0"},
+        {"BUS_STATS_RETENTION_DAYS": "abc"},
+        {"BUS_EXTRA_HOLIDAYS": "12/08"},
+    ):
+        with pytest.raises(ValueError):
+            load_stats_settings(env)

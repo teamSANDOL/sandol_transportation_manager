@@ -244,7 +244,7 @@ StationOut: `seq`(integer), `name`(string), `turn`(boolean, 회차 정류소 여
 | dayType | `weekday`, `saturday`, `sunday`, `holiday` | 대상 날짜의 유형 |
 | referenceDays | date[] | 고른 기준일 (기록 유무와 무관) |
 | fallback | `sunday` 또는 null | 공휴일 기준일을 일요일로 채웠는지 |
-| sampleDays | integer | 기준일 중 기록이 있는 날 수 |
+| sampleDays | integer | 도착 통계는 도착 기록이 있는 기준일 수, 혼잡도 통계는 `crowded` 1~4가 있는 기준일 수 |
 | insufficientData | boolean | sampleDays 가 2 미만이면 true |
 
 ### GET /stops/{n}/stats/arrivals
@@ -295,7 +295,8 @@ StationOut: `seq`(integer), `name`(string), `turn`(boolean, 회차 정류소 여
 | meanCrowded | number | `crowded` 평균 (소수 둘째 자리 반올림) |
 | samples | integer | 평균에 쓴 도착 기록 수 |
 
-`crowded` 가 없거나 0 인 기록은 평균에서 뺀다. 0 을 정보 없음으로 본 것은 응답 사양으로 확인한 값이 아니라 가정이다.
+`crowded` 가 1~4인 기록만 평균과 `sampleDays` 집계에 쓴다. 0 을 정보 없음으로 본 것은 응답 사양으로 확인한 값이 아니라 가정이다.
+유효한 혼잡도 기록이 하나도 없으면 `slots` 는 비고 `insufficientData` 는 true 다.
 
 ## 상태와 개발용 경로
 
