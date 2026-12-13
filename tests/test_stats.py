@@ -76,11 +76,25 @@ def test_route_filter_is_applied_by_caller_rows_only() -> None:
 
 
 def test_congestion_means_known_levels_per_slot() -> None:
-    rows = [row(D2, 8, 5, 1), row(D2, 8, 7, 3), row(D3, 8, 9, None), row(D3, 8, 12, 0)]
+    rows = [
+        row(D2, 8, 5, 1),
+        row(D2, 8, 7, 4),
+        row(D3, 8, 9, None),
+        row(D3, 8, 12, 0),
+        row(D3, 8, 13, -1),
+        row(D3, 8, 14, 5),
+    ]
 
     stats = congestion_stats([D2, D3], rows)
 
     assert stats["slots"] == [
-        {"slot": "08:00", "mean_crowded": 2.0, "samples": 2},
+        {"slot": "08:00", "mean_crowded": 2.5, "samples": 2},
     ]
-    assert stats["sample_days"] == 2
+    assert stats["sample_days"] == 1
+    assert stats["insufficient_data"] is True
+
+
+def test_congestion_without_known_levels_is_insufficient_and_empty() -> None:
+    stats = congestion_stats([D2, D3], [row(D2, 8, 5, None), row(D3, 8, 5, 0)])
+
+    assert stats == {"slots": [], "sample_days": 0, "insufficient_data": True}

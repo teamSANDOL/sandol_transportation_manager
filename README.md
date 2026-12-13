@@ -50,7 +50,7 @@ CI(`.github/workflows/ci.yml`)는 PR 마다 ruff 와 pytest 를 DB 포함으로 
 | `/transportation/stops/{n}/routes/{route}/arrival` | 노선 하나의 도착 예정(항목조회) |
 | `/transportation/stops/{n}/stations` | 노선도용 정류소 순서 |
 | `/transportation/stops/{n}/stats/arrivals` | 기준일별 도착 시각과 10분 슬롯별 도착 대수 중앙값 |
-| `/transportation/stops/{n}/stats/congestion` | 10분 슬롯별 혼잡도 평균 |
+| `/transportation/stops/{n}/stats/congestion` | 10분 슬롯별 혼잡도 평균. 혼잡도 1~4가 있는 날을 표본일로 센다. |
 | `/transportation/health` | 상태 확인 |
 
 `DEV_FRONTEND_MODE=1` 일 때만 다음 경로를 등록한다. 운영에서는 0 으로 둔다.

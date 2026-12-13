@@ -103,13 +103,14 @@ def arrival_stats(
 
 
 def congestion_stats(days: Sequence[date], rows: Sequence[EventRow]) -> dict[str, Any]:
-    """슬롯별 혼잡도 평균. crowded 가 없거나 0(정보 없음)인 기록은 뺀다."""
-    grouped = _by_day(rows)
+    """기준일의 유효한 혼잡도(1~4)를 10분 슬롯별로 평균 낸다."""
     levels: dict[int, list[int]] = defaultdict(list)
+    sampled: set[date] = set()
     for item in rows:
-        if item.crowded:
-            levels[_slot_index(item.arrived_at)].append(item.crowded)
-    sampled = [d for d in days if d in grouped]
+        crowded = item.crowded
+        if item.service_date in days and crowded is not None and 1 <= crowded <= 4:
+            levels[_slot_index(item.arrived_at)].append(crowded)
+            sampled.add(item.service_date)
     return {
         "slots": [
             {
